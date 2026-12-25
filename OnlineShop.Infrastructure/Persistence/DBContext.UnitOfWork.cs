@@ -1,4 +1,6 @@
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
+using OnlineShop.Application.Common.Exceptions;
 using OnlineShop.Application.Contracts.Data;
 
 namespace OnlineShop.Infrastructure.Persistence;
@@ -7,6 +9,36 @@ namespace OnlineShop.Infrastructure.Persistence;
 // 所以 IUnitOfWork 的實作放在這裡。
 public partial class DBContext : IUnitOfWork
 {
+    // SQL Server 錯誤碼：2601 = 違反唯一索引，2627 = 違反唯一條件約束 / 主鍵
+    private static bool IsUniqueConstraintViolation(DbUpdateException ex)
+        => ex.InnerException is SqlException { Number: 2601 or 2627 };
+
+    // SaveChangesAsync(CancellationToken) 與 SaveChanges() 最終都會呼叫這兩個多載，
+    // 在這裡把資料庫專屬的例外轉成 Application 層定義的例外
+    public override async Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            return await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+        }
+        catch (DbUpdateException ex) when (IsUniqueConstraintViolation(ex))
+        {
+            throw new UniqueConstraintViolationException("寫入的資料違反唯一性限制", ex);
+        }
+    }
+
+    public override int SaveChanges(bool acceptAllChangesOnSuccess)
+    {
+        try
+        {
+            return base.SaveChanges(acceptAllChangesOnSuccess);
+        }
+        catch (DbUpdateException ex) when (IsUniqueConstraintViolation(ex))
+        {
+            throw new UniqueConstraintViolationException("寫入的資料違反唯一性限制", ex);
+        }
+    }
+
     public async Task<TResult> ExecuteInTransactionAsync<TResult>(
         Func<Task<TResult>> operation,
         Func<TResult, bool> commitWhen,

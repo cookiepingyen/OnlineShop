@@ -611,6 +611,8 @@ public partial class DBContext : DbContext
                 .IsUnique()
                 .IsClustered();
 
+            entity.HasIndex(e => e.Account, "UX_User_Account").IsUnique();
+
             entity.Property(e => e.Id)
                 .HasDefaultValueSql("(newid())")
                 .HasAnnotation("Relational:DefaultConstraintName", "DF_User_id")

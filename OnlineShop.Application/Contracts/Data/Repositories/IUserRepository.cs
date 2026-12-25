@@ -1,4 +1,5 @@
 ﻿using OnlineShop.Domain.Entities;
+using OnlineShop.Domain.ValueObjects;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -12,6 +13,9 @@ namespace OnlineShop.Application.Contracts.Data.Repositories
         public Task CreateUser(User user);
 
         public Task<User?> GetUserBySeqId(int seqId);
+
+        /// <summary>此 Email 是否已被註冊為帳號</summary>
+        public Task<bool> IsAccountRegistered(Email email, CancellationToken cancellationToken = default);
 
     }
 }

@@ -1,4 +1,5 @@
 ﻿using Azure.Core;
+using OnlineShop.Domain.ValueObjects;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -8,12 +9,13 @@ namespace OnlineShop.Domain.Entities
 {
     public partial class User
     {
-        public static User Register(string account, string password, string name, string phone, string gender, string address)
+        /// <summary>註冊新使用者。account 必須是已驗證過的 Email 值物件，確保寫入的帳號一定合法。</summary>
+        public static User Register(Email account, string password, string name, string phone, string gender, string address)
         {
 
             User user = new User()
             {
-                Account = account,
+                Account = account.Value,
                 Name = name,
                 Phone = phone,
                 Gender = gender,
