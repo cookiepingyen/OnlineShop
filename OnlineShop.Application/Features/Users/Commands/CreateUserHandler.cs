@@ -1,6 +1,5 @@
 ﻿using MediatR;
 using OnlineShop.Application.Common.Models;
-using OnlineShop.Database.Entities;
 using System.Net;
 using System.Net.Mail;
 using System;
@@ -11,6 +10,8 @@ using System.Threading.Tasks;
 using static OnlineShop.Application.Features.Products.Commands.CreateProductSPUHandler;
 using static OnlineShop.Application.Features.Users.Commands.CreateUserHandler;
 using OnlineShop.Application.Contracts.Data.Repositories;
+using OnlineShop.Domain.Entities;
+using OnlineShop.Application.Contracts.Data;
 
 namespace OnlineShop.Application.Features.Users.Commands
 {
@@ -20,36 +21,27 @@ namespace OnlineShop.Application.Features.Users.Commands
 
         public IUserRepository userRepository { get; set; }
         public IValidationTokenRepository validationTokenRepository { get; set; }
-
-        public CreateUserHandler(IUserRepository userRepository, IValidationTokenRepository validationTokenRepository)
+        public IUnitOfWork unitOfWork;
+        public CreateUserHandler(IUserRepository userRepository, IValidationTokenRepository validationTokenRepository, IUnitOfWork unitOfWork)
         {
             this.userRepository = userRepository;
             this.validationTokenRepository = validationTokenRepository;
+            this.unitOfWork = unitOfWork;
         }
 
         public async Task<Result<User>> Handle(CreateUserRequest request, CancellationToken cancellationToken)
         {
-            User user = new User()
-            {
-                Account = request.account,
-                Name = request.name,
-                Phone = request.phone,
-                Gender = request.gender,
-                Address = request.address,
 
-                Accounts = new List<Account>() {
-                    new Account() {
-                        Password = Cryptography.Hash(request.password),
-                        Provider = "local",
-                        ProviderEmail = request.account,
-                    }
-                },
-            };
-
+            // 交易由 TransactionBehavior 統一處理：回傳 Success 時 Commit，Failure 或例外時 Rollback
+            User user = User.Register(request.account, Cryptography.Hash(request.password), request.name, request.phone, request.gender, request.address);
             await userRepository.CreateUser(user);
-            VerificationToken verificationToken = CreateUserToken(user);
+            await this.unitOfWork.SaveChangesAsync(cancellationToken);   // 第一次存檔：由資料庫產生 user.Id / user.SeqId
+
+            VerificationToken verificationToken = VerificationToken.Create(user.SeqId, "建立帳號");
             validationTokenRepository.CreateToken(verificationToken);
             Sendmail(request.account, verificationToken.Token);
+            await this.unitOfWork.SaveChangesAsync(cancellationToken);   // 第二次存檔：寫入 VerificationToken
+
             return Result<User>.Success(user);
         }
 
@@ -74,18 +66,6 @@ namespace OnlineShop.Application.Features.Users.Commands
             };
 
             smtp.Send(mail);
-        }
-
-
-        public VerificationToken CreateUserToken(User user)
-        {
-            VerificationToken verificationToken = new VerificationToken();
-            verificationToken.UserId = user.SeqId;
-            verificationToken.Purpose = "啟用帳號";
-            verificationToken.Token = Guid.NewGuid().ToString();
-            verificationToken.ExpiresAt = DateTime.UtcNow.AddMinutes(10);
-
-            return verificationToken;
         }
 
     }

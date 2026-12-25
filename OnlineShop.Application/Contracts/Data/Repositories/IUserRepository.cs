@@ -1,4 +1,4 @@
-﻿using OnlineShop.Database.Entities;
+﻿using OnlineShop.Domain.Entities;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -11,7 +11,7 @@ namespace OnlineShop.Application.Contracts.Data.Repositories
     {
         public Task CreateUser(User user);
 
-        public Task ActivateUser(User user);
+        public Task<User?> GetUserBySeqId(int seqId);
 
     }
 }

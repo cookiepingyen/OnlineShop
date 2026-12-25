@@ -1,0 +1,80 @@
+<#@ assembly name="System.Text.Json" #>
+<#@ assembly name="System.Runtime" #>
+<#@ import namespace="System.IO" #>
+<#@ import namespace="System.Text.Json" #>
+<#@ import namespace="Microsoft.EntityFrameworkCore.Metadata" #>
+<#+
+    // 聚合邊界規則：讀取同目錄下的 aggregates.json。
+    // - 同一聚合內的 navigation：保留（雙向）
+    // - 跨聚合的 navigation：不產生，只保留 FK 欄位
+    private AggregateRules _aggregateRules;
+
+    // 集合 navigation 的 backing field 名稱：ProductSkus -> _productSkus（符合 EF Core 欄位慣例）
+    private static string BackingFieldName(string propertyName)
+        => "_" + char.ToLowerInvariant(propertyName[0]) + propertyName.Substring(1);
+
+    private AggregateRules Aggregates
+    {
+        get
+        {
+            if (_aggregateRules == null)
+            {
+                _aggregateRules = AggregateRules.Load(Path.Combine(Path.GetDirectoryName(Host.TemplateFile), "aggregates.json"));
+            }
+
+            return _aggregateRules;
+        }
+    }
+
+    private sealed class AggregateRules
+    {
+        // Entity 名稱 -> 所屬 Aggregate Root 名稱
+        private readonly Dictionary<string, string> _rootOf = new Dictionary<string, string>(StringComparer.Ordinal);
+
+        public static AggregateRules Load(string path)
+        {
+            if (!File.Exists(path))
+            {
+                throw new FileNotFoundException("找不到聚合邊界設定檔 aggregates.json，請放在 T4 範本同一個資料夾。", path);
+            }
+
+            var rules = new AggregateRules();
+            using (var doc = JsonDocument.Parse(File.ReadAllText(path), new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true }))
+            {
+                foreach (var aggregate in doc.RootElement.GetProperty("aggregates").EnumerateObject())
+                {
+                    var root = aggregate.Name;
+                    rules.Assign(root, root);
+                    foreach (var member in aggregate.Value.EnumerateArray())
+                    {
+                        rules.Assign(member.GetString(), root);
+                    }
+                }
+            }
+
+            return rules;
+        }
+
+        private void Assign(string entity, string root)
+        {
+            string existing;
+            if (_rootOf.TryGetValue(entity, out existing) && existing != root)
+            {
+                throw new InvalidOperationException($"aggregates.json 設定錯誤：'{entity}' 同時屬於 '{existing}' 與 '{root}' 兩個聚合。");
+            }
+
+            _rootOf[entity] = root;
+        }
+
+        public string RootOf(string entity)
+        {
+            string root;
+            return _rootOf.TryGetValue(entity, out root) ? root : entity;
+        }
+
+        public bool SameAggregate(string a, string b) => RootOf(a) == RootOf(b);
+
+        public bool Keep(INavigationBase navigation)
+            => navigation != null && SameAggregate(navigation.DeclaringEntityType.Name, navigation.TargetEntityType.Name);
+    }
+#>

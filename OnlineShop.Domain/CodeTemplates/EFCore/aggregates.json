@@ -1,0 +1,17 @@
+{
+  "//": "聚合邊界設定：key = Aggregate Root，value = 屬於該聚合的成員 Entity。未列出的 Entity 一律視為獨立的 Aggregate Root。同一聚合內的 navigation 會產生；跨聚合的關聯只保留 FK 欄位（資料庫 FK constraint 仍保留）。",
+  "aggregates": {
+    "User": [ "Account" ],
+    "Order": [ "OrderDetail" ],
+    "ProductSpu": [
+      "AttributeKey",
+      "AttributeValue",
+      "ProductSpuCategory",
+      "ProductSpuRelateProduct",
+      "ProductSku",
+      "SkuImage",
+      "SkuAttrValue"
+    ],
+    "DiscountCategory": [ "Discount" ]
+  }
+}

@@ -1,6 +1,6 @@
 ﻿using System;
-using OnlineShop.Database;
-using OnlineShop.Database.Entities;
+using OnlineShop.Infrastructure.Persistence;
+using OnlineShop.Domain.Entities;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -19,15 +19,14 @@ namespace OnlineShop.Infrastructure.Repositories
             this.db = db;
         }
 
-        public async Task CreateToken(VerificationToken verificationToken)
+        public void CreateToken(VerificationToken verificationToken)
         {
             db.VerificationTokens.Add(verificationToken);
-            await db.SaveChangesAsync();
         }
 
         public Task<VerificationToken> GetToken(string token)
         {
-            return db.VerificationTokens.Include(x => x.User).FirstOrDefaultAsync(x => x.Token == token);
+            return db.VerificationTokens.FirstOrDefaultAsync(x => x.Token == token);
         }
     }
 }

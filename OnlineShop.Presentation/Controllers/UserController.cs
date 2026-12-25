@@ -4,8 +4,8 @@ using MediatR;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using OnlineShop.Application.Common.Models;
-using OnlineShop.Database.Entities;
-using OnlineShop.Infrastructure.Repositories;
+using OnlineShop.Domain.Entities;
+using OnlineShop.Presentation.Common;
 using static OnlineShop.Application.Features.Users.Commands.ActiveUserHandler;
 using static OnlineShop.Application.Features.Products.Commands.CreateProductSPUHandler;
 using static OnlineShop.Application.Features.Users.Commands.CreateUserHandler;
@@ -16,11 +16,9 @@ namespace OnlineShop.Presentation.Controllers
     [ApiController]
     public class UserController : ControllerBase
     {
-        private UserRepository userRepository;
         private IMediator mediator;
-        public UserController(UserRepository userRepository, IMediator mediator)
+        public UserController(IMediator mediator)
         {
-            this.userRepository = userRepository;
             this.mediator = mediator;
         }
 
@@ -30,6 +28,9 @@ namespace OnlineShop.Presentation.Controllers
         public async Task<IActionResult> Create(CreateUserRequest request)
         {
             Result<User> response = await this.mediator.Send(request);
+            if (response.IsFailure)
+                return this.ToProblem(response.Error);
+
             return Ok("新增成功");
         }
 
@@ -39,7 +40,10 @@ namespace OnlineShop.Presentation.Controllers
             ActiveUserRequest activeUserRequest = new ActiveUserRequest(token);
 
             Result<string> response = await this.mediator.Send(activeUserRequest);
-            return Ok("激活成功");
+            if (response.IsFailure)
+                return this.ToProblem(response.Error);
+
+            return Ok(response.Value);
         }
 
 

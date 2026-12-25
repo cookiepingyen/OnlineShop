@@ -8,7 +8,7 @@ using OnlineShop.Application.Contracts.Data.Repositories;
 using OnlineShop.Application.Features.Products.Commands;
 using OnlineShop.Application.Features.Products.DTOs;
 using OnlineShop.Application.Features.Products.Queries;
-using OnlineShop.Database;
+using OnlineShop.Infrastructure.Persistence;
 using OnlineShop.Infrastructure.Repositories;
 using System;
 using static OnlineShop.Application.Features.Products.Commands.CreateProductSPUHandler;

@@ -1,5 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
-using OnlineShop.Database;
+using OnlineShop.Infrastructure.Persistence;
 using OnlineShop.Infrastructure;
 using OnlineShop.Application;
 var builder = WebApplication.CreateBuilder(args);

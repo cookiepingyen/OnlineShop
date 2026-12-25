@@ -7,7 +7,13 @@ using static System.Runtime.InteropServices.JavaScript.JSType;
 
 namespace OnlineShop.Application.Common.Models
 {
-    public class Result<T>
+    /// <summary>非泛型介面，讓 Pipeline Behavior 不需要知道 T 也能判斷成功或失敗</summary>
+    public interface IResultBase
+    {
+        bool IsSuccess { get; }
+    }
+
+    public class Result<T> : IResultBase
     {
         public bool IsSuccess { get; }
         public bool IsFailure => !IsSuccess;

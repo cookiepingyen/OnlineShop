@@ -2,8 +2,8 @@
 using Microsoft.EntityFrameworkCore;
 using OnlineShop.Application.Contracts.Data.Repositories;
 using OnlineShop.Application.Features.Products.DTOs;
-using OnlineShop.Database;
-using OnlineShop.Database.Entities;
+using OnlineShop.Infrastructure.Persistence;
+using OnlineShop.Domain.Entities;
 using System;
 using System.Collections.Generic;
 using System.Linq;

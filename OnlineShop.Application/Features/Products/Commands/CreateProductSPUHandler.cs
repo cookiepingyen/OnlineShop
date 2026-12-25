@@ -3,7 +3,7 @@ using MediatR;
 using OnlineShop.Application.Common.Models;
 using OnlineShop.Application.Contracts.Data.Repositories;
 using OnlineShop.Application.Features.Products.DTOs;
-using OnlineShop.Database.Entities;
+using OnlineShop.Domain.Entities;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -26,16 +26,16 @@ namespace OnlineShop.Application.Features.Products.Commands
 
         public async Task<Result<CreateProductSPUResponse>> Handle(CreateProductSPURequest request, CancellationToken cancellationToken)
         {
-            ProductSpu productSpu = new ProductSpu()
+            ProductSpu productSpu = ProductSpu.Create(request.categoryId, request.name, request.priceMin, request.priceMax, request.coverImage, request.filter);
+
+            foreach (ProductSkuDTO sku in request.productSkus)
             {
-                CategoryId = request.categoryId,
-                Name = request.name,
-                PriceMin = request.priceMin,
-                PriceMax = request.priceMax,
-                CoverImage = request.coverImage,
-                Filter = request.filter,
-                ProductSkus = request.productSkus.Adapt<List<ProductSku>>()
-            };
+                productSpu.AddSku(ProductSku.Create(
+                    sku.ProductNo, sku.SalePrice, sku.BasePrice, sku.Description,
+                    sku.SaleStartAt, sku.SaleEndAt, sku.Height, sku.Width, sku.Length,
+                    sku.Json, sku.IsSoldOut, sku.Material));
+            }
+
             await productRepository.CreateProduct(productSpu);
 
             return Result<CreateProductSPUResponse>.Success(new CreateProductSPUResponse(productSpu.Id, productSpu.Name));

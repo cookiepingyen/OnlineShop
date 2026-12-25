@@ -1,6 +1,7 @@
-﻿using OnlineShop.Application.Contracts.Data.Repositories;
-using OnlineShop.Database;
-using OnlineShop.Database.Entities;
+﻿using Microsoft.EntityFrameworkCore;
+using OnlineShop.Application.Contracts.Data.Repositories;
+using OnlineShop.Infrastructure.Persistence;
+using OnlineShop.Domain.Entities;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -20,13 +21,11 @@ namespace OnlineShop.Infrastructure.Repositories
         public async Task CreateUser(User user)
         {
             db.Users.Add(user);
-            await db.SaveChangesAsync();
         }
 
-        public async Task ActivateUser(User user)
+        public Task<User?> GetUserBySeqId(int seqId)
         {
-            user.IsActive = true;
-            await db.SaveChangesAsync();
+            return db.Users.FirstOrDefaultAsync(x => x.SeqId == seqId);
         }
     }
 }

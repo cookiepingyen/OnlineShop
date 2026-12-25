@@ -1,4 +1,4 @@
-﻿using OnlineShop.Database.Entities;
+﻿using OnlineShop.Domain.Entities;
 using System;
 using System.Collections.Generic;
 using System.Linq;

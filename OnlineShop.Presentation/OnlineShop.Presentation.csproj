@@ -14,7 +14,7 @@
 
 	<ItemGroup>
 		<ProjectReference Include="..\OnlineShop.Application\OnlineShop.Application.csproj" />
-		<ProjectReference Include="..\OnlineShop.Database\OnlineShop.Database.csproj" />
+		<ProjectReference Include="..\OnlineShop.Domain\OnlineShop.Domain.csproj" />
 		<ProjectReference Include="..\OnlineShop.Infrastructure\OnlineShop.Infrastructure.csproj" />
 	</ItemGroup>
 
