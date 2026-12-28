@@ -1,8 +1,6 @@
 ﻿using MediatR;
 using OnlineShop.Application.Common.Exceptions;
 using OnlineShop.Application.Common.Models;
-using System.Net;
-using System.Net.Mail;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -58,34 +56,10 @@ namespace OnlineShop.Application.Features.Users.Commands
 
             VerificationToken verificationToken = VerificationToken.Create(user.SeqId, "建立帳號");
             validationTokenRepository.CreateToken(verificationToken);
-            Sendmail(email.Value, verificationToken.Token);
+            // 啟用信由 SendVerificationEmailHandler 在背景寄出（VerificationToken.Create 發出領域事件 → Outbox）
             await this.unitOfWork.SaveChangesAsync(cancellationToken);   // 第二次存檔：寫入 VerificationToken
 
             return Result<User>.Success(user);
         }
-
-
-        public void Sendmail(string email, string token)
-        {
-            string senderEmail = "panthercookie@gmail.com";
-            string appPassword = "vtsy ispb huee nyex"; // 16 碼應用程式密碼
-            string recipientEmail = "panthercookie@gmail.com";
-
-            using var mail = new MailMessage();
-            mail.From = new MailAddress(senderEmail, "Yen");
-            mail.To.Add(recipientEmail);
-            mail.Subject = "Csharp test email";
-            mail.Body = $"<h1>Hello</h1><p>這是透過 C# 與 Gmail 寄出的測試信件。</p><a href='http://localhost:5139/api/user/active?token={token}'>啟用連結</a>";
-            mail.IsBodyHtml = true;
-
-            using var smtp = new SmtpClient("smtp.gmail.com", 587)
-            {
-                Credentials = new NetworkCredential(senderEmail, appPassword),
-                EnableSsl = true
-            };
-
-            smtp.Send(mail);
-        }
-
     }
 }
